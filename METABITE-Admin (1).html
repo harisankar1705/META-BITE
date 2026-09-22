@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>METABITE - Admin | Q IS JUST A WORD NOW!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --tile: #163c35; --tile-dark: #0d2924;
+    --turmeric: #f2b632; --turmeric-dark: #9b6900;
+    --paper: #fbf8f0; --paper-dark: #f0eadc;
+    --ink: #17201d; --ink-soft: #66716b;
+    --chili: #e05a3f; --line: #ded8ca;
+    --ok: #3f8752; --ok-bg: #e7f3e9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Inter', sans-serif; background: #f4f1e8; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .hidden { display: none !important; }
+  button { font-family: 'Inter', sans-serif; }
+
+  /* ---------- Login ---------- */
+  #login-screen {
+    min-height: 100vh; background: var(--tile);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  #login-card {
+    background: var(--paper); width: 100%; max-width: 360px; border-radius: 16px;
+    padding: 30px 26px; box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+  }
+  #login-card h1 { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: 1.5px; color: var(--tile); margin: 0 0 2px; text-align: center; }
+  #login-card .kicker { text-align: center; font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 2px; color: var(--turmeric-dark); margin: 0 0 22px; }
+  label.field-label { display: block; font-size: 12px; font-family: 'Space Mono', monospace; color: var(--ink-soft); letter-spacing: 0.5px; margin-top: 14px; }
+  .text-input {
+    width: 100%; margin-top: 6px; padding: 11px 12px; border-radius: 8px;
+    border: 1.5px solid var(--line); font-size: 14px; font-family: 'Inter', sans-serif; outline: none;
+  }
+  #login-error { color: var(--chili); font-size: 12.5px; margin: 12px 0 0; }
+  #login-submit {
+    width: 100%; margin-top: 22px; background: var(--chili); color: #fff; border: none;
+    border-radius: 10px; padding: 13px; font-weight: 700; font-size: 14.5px; cursor: pointer;
+  }
+  .demo-hint { margin: 14px 0 0; font-size: 11px; color: var(--ink-soft); text-align: center; }
+
+  /* ---------- Shell ---------- */
+  header {
+    background: var(--tile); color: var(--paper); padding: 16px 20px;
+    position: sticky; top: 0; z-index: 30; box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  header h1 { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 1.5px; margin: 0; line-height: 1; }
+  header .kicker { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 1.5px; color: var(--turmeric); margin-top: 2px; }
+  #admin-line { font-size: 12px; color: var(--paper-dark); }
+  #logout-btn {
+    background: rgba(255,255,255,0.12); color: var(--paper); border: none; border-radius: 8px;
+    padding: 8px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+
+  #tabs { display: flex; gap: 6px; padding: 0 20px; background: var(--tile-dark); overflow-x: auto; }
+  .tab-btn {
+    font-family: 'Space Mono', monospace; font-size: 12px; white-space: nowrap; padding: 12px 16px;
+    border: none; background: none; color: rgba(251,248,240,0.6); cursor: pointer; border-bottom: 3px solid transparent;
+  }
+  .tab-btn.active { color: var(--turmeric); border-bottom-color: var(--turmeric); font-weight: 700; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 22px 16px 60px; }
+
+  /* ---------- Stat cards ---------- */
+  #stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 26px; }
+  .stat-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .stat-card .label { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--ink-soft); letter-spacing: 0.5px; margin: 0; }
+  .stat-card .value { font-family: 'Bebas Neue', sans-serif; font-size: 30px; color: var(--tile); margin: 2px 0 0; line-height: 1; }
+  .stat-card.alert .value { color: var(--chili); }
+
+  section.panel { display: none; }
+  section.panel.active { display: block; }
+
+  h2.section-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; color: var(--tile);
+    margin: 0 0 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+
+  /* ---------- Orders ---------- */
+  #order-filter { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filter-chip {
+    font-family: 'Space Mono', monospace; font-size: 11.5px; padding: 6px 12px; border-radius: 999px;
+    border: 1.5px solid var(--line); background: #fff; color: var(--ink-soft); cursor: pointer;
+  }
+  .filter-chip.active { background: var(--tile); border-color: var(--tile); color: var(--paper); }
+
+  .order-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px;
+    display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .order-token { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: var(--chili); line-height: 1; min-width: 64px; }
+  .order-main { flex: 1; min-width: 200px; }
+  .order-who { font-weight: 600; font-size: 13.5px; }
+  .order-meta { font-size: 11.5px; color: var(--ink-soft); margin: 2px 0 6px; }
+  .order-items { font-size: 12.5px; color: var(--ink); }
+  .order-notes { margin-top: 5px; font-size: 11.5px; color: var(--chili); background: rgba(230,57,70,.07); border: 1px dashed rgba(230,57,70,.3); border-radius: 6px; padding: 5px 8px; line-height: 1.5; }
+  .order-items span.qty { font-family: 'Space Mono', monospace; color: var(--ink-soft); }
+  .order-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 130px; }
+  .order-total { font-family: 'Space Mono', monospace; font-weight: 700; font-size: 15px; }
+  .status-badge {
+    font-family: 'Space Mono', monospace; font-size: 10.5px; padding: 4px 10px; border-radius: 999px; font-weight: 700;
+  }
+  .status-preparing { background: #fdeee9; color: var(--chili); }
+  .status-ready { background: #fff4dc; color: var(--turmeric-dark); }
+  .status-collected { background: var(--ok-bg); color: var(--ok); }
+  .status-expired { background: #ece9e4; color: var(--ink-soft); }
+  .advance-btn {
+    background: var(--tile); color: var(--paper); border: none; border-radius: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .advance-btn:disabled { background: var(--line); color: var(--ink-soft); cursor: not-allowed; }
+
+  /* ---------- Menu management ---------- */
+  .menu-cat-block { margin-bottom: 24px; }
+  .menu-cat-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 1px; color: var(--tile);
+    border-bottom: 2px solid var(--line); padding-bottom: 6px; margin-bottom: 10px;
+  }
+  .menu-item-row {
+    background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .menu-item-row.out { opacity: 0.6; background: #faf7f0; }
+  .mi-name { flex: 1; min-width: 140px; font-weight: 600; font-size: 13.5px; }
+  .mi-name small { display: block; font-weight: 400; color: var(--ink-soft); font-size: 11px; margin-top: 2px; }
+  .mi-field { display: flex; flex-direction: column; gap: 2px; }
+  .mi-field label { font-size: 9px; font-family: 'Space Mono', monospace; color: var(--ink-soft); letter-spacing: 0.5px; }
+  .mi-input { width: 68px; padding: 6px 7px; border-radius: 6px; border: 1.5px solid var(--line); font-size: 12.5px; font-family: 'Space Mono', monospace; }
+  .mi-actions { display: flex; gap: 6px; align-items: center; }
+  .mi-btn {
+    border: none; border-radius: 7px; padding: 7px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .mi-btn.save { background: var(--tile); color: var(--paper); }
+  .mi-btn.toggle-out { background: var(--turmeric); color: var(--tile-dark); }
+  .mi-btn.toggle-out.is-out { background: var(--ok); color: #fff; }
+  .mi-btn.delete { background: #fff; color: var(--chili); border: 1.5px solid var(--chili); }
+  .out-tag { font-family: 'Space Mono', monospace; font-size: 9.5px; background: var(--chili); color: #fff; padding: 2px 6px; border-radius: 4px; }
+  .mi-thumb { width: 46px; height: 46px; border-radius: 9px; object-fit: cover; background: var(--paper-dark); border: 1px solid var(--line); flex-shrink: 0; }
+  .mi-thumb.placeholder { display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--ink-soft); }
+  .mi-photo-field { display: flex; flex-direction: column; gap: 2px; }
+  .mi-photo-field label { font-size: 9px; font-family: 'Space Mono', monospace; color: var(--ink-soft); letter-spacing: 0.5px; }
+  .mi-photo-field input[type="file"] { font-size: 10.5px; max-width: 120px; }
+  .mi-btn.photo { background: #fff; color: var(--tile); border: 1.5px solid var(--tile); }
+  .mi-btn[disabled] { opacity: 0.55; cursor: default; }
+
+  #add-item-card {
+    background: #fff; border: 1.5px dashed var(--line); border-radius: 12px; padding: 16px; margin-top: 10px;
+  }
+  #add-item-card h3 { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: var(--tile); margin: 0 0 10px; letter-spacing: 1px; }
+  .add-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .add-grid .full { grid-column: 1 / -1; }
+  .add-grid label { font-size: 10.5px; font-family: 'Space Mono', monospace; color: var(--ink-soft); display: block; margin-bottom: 4px; }
+  .add-grid input, .add-grid select {
+    width: 100%; padding: 9px 10px; border-radius: 8px; border: 1.5px solid var(--line); font-size: 13px; font-family: 'Inter', sans-serif;
+  }
+  #add-item-btn {
+    background: var(--chili); color: #fff; border: none; border-radius: 8px; padding: 10px 18px;
+    font-weight: 700; font-size: 13.5px; cursor: pointer;
+  }
+  #add-item-msg { font-size: 12px; color: var(--ok); margin-top: 8px; }
+
+  /* ---------- Wallet top-up ---------- */
+  #wallet-search { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  #wallet-search input { flex: 1; min-width: 200px; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--line); font-size: 13.5px; }
+  #wallet-search button {
+    background: var(--tile); color: var(--paper); border: none; border-radius: 8px; padding: 10px 16px;
+    font-weight: 600; font-size: 13px; cursor: pointer;
+  }
+  .wallet-user-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .wallet-user-card .who { font-weight: 700; font-size: 15px; }
+  .wallet-user-card .sub { font-size: 12px; color: var(--ink-soft); margin: 2px 0 12px; }
+  .wallet-user-card .bal { font-family: 'Bebas Neue', sans-serif; font-size: 30px; color: var(--turmeric-dark); margin-bottom: 12px; }
+  .topup-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .topup-row input { width: 120px; padding: 9px 10px; border-radius: 8px; border: 1.5px solid var(--line); font-size: 13.5px; font-family: 'Space Mono', monospace; }
+  .topup-row button {
+    background: var(--chili); color: #fff; border: none; border-radius: 8px; padding: 9px 16px;
+    font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  #topup-log { margin-top: 8px; font-size: 11.5px; color: var(--ok); }
+  #wallet-error { color: var(--chili); font-size: 12.5px; }
+  #wallet-log-title { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: var(--tile); margin: 26px 0 10px; letter-spacing: 1px; }
+  .log-row { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 12px; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .log-row span.amt { font-family: 'Space Mono', monospace; color: var(--ok); font-weight: 700; }
+
+  .student-row { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 12.5px; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .student-row .who { font-weight: 700; }
+  .student-row .sub { color: var(--ink-soft); font-family: 'Space Mono', monospace; font-size: 11px; }
+  .student-row .bal { font-weight: 700; color: var(--turmeric-dark); white-space: nowrap; }
+  .student-row .remove-btn { background: none; border: 1px solid var(--chili); color: var(--chili); border-radius: 6px; padding: 4px 9px; font-size: 11px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="login-screen">
+  <form id="login-card" onsubmit="return handleAdminLogin(event)">
+    <h1>METABITE</h1>
+    <p class="kicker">Q IS JUST A WORD NOW!</p>
+    <p class="kicker">ADMIN CONSOLE</p>
+
+    <label class="field-label">Admin ID</label>
+    <input id="admin-id-input" class="text-input" placeholder="Enter admin ID" autocomplete="off" autofocus />
+
+    <label class="field-label">Password</label>
+    <input id="admin-pass-input" class="text-input" type="password" placeholder="Enter password" autocomplete="off" />
+
+    <p id="login-error" class="hidden"></p>
+    <button id="login-submit" type="submit">Log in</button>
+    <p class="demo-hint">Demo login — ID: <b>ADMIN01</b> · Password: <b>admin123</b></p>
+  </form>
+</div>
+
+<!-- ================= ADMIN SHELL ================= -->
+<div id="admin-shell" class="hidden">
+  <header>
+    <div>
+      <h1>METABITE</h1>
+      <div class="kicker">Q IS JUST A WORD NOW!</div>
+      <div class="kicker">ADMIN CONSOLE</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:14px;">
+      <span id="admin-line"></span>
+      <button id="logout-btn" onclick="handleLogout()">Log out</button>
+    </div>
+  </header>
+
+  <div id="tabs">
+    <button class="tab-btn active" data-tab="orders" onclick="switchTab('orders')">ORDERS</button>
+    <button class="tab-btn" data-tab="menu" onclick="switchTab('menu')">MENU</button>
+    <button class="tab-btn" data-tab="wallet" onclick="switchTab('wallet')">WALLET TOP-UP</button>
+    <button class="tab-btn" data-tab="students" onclick="switchTab('students')">STUDENTS</button>
+  </div>
+
+  <main>
+    <div id="stats-row"></div>
+
+    <!-- ORDERS PANEL -->
+    <section id="panel-orders" class="panel active">
+      <h2 class="section-title">Live Orders</h2>
+      <div id="order-filter"></div>
+      <div id="orders-list"></div>
+    </section>
+
+    <!-- MENU PANEL -->
+    <section id="panel-menu" class="panel">
+      <h2 class="section-title">Menu Management</h2>
+      <div id="menu-admin-list"></div>
+
+      <div id="add-item-card">
+        <h3>Add a new item</h3>
+        <div class="add-grid">
+          <div>
+            <label>Name</label>
+            <input id="new-item-name" placeholder="e.g. Chicken Roll" />
+          </div>
+          <div>
+            <label>Category</label>
+            <select id="new-item-category"></select>
+          </div>
+          <div>
+            <label>Price (Rs.)</label>
+            <input id="new-item-price" type="number" min="0" placeholder="0" />
+          </div>
+          <div>
+            <label>Starting stock</label>
+            <input id="new-item-stock" type="number" min="0" placeholder="0" />
+          </div>
+          <div class="full">
+            <label>Description</label>
+            <input id="new-item-desc" placeholder="Short description shown on the menu" />
+          </div>
+          <div>
+            <label>Tag (optional)</label>
+            <input id="new-item-tag" placeholder="e.g. Popular" />
+          </div>
+          <div>
+            <label>Photo (optional)</label>
+            <input id="new-item-photo" type="file" accept="image/*" />
+          </div>
+        </div>
+        <button id="add-item-btn" onclick="addMenuItem()">Add item</button>
+        <p id="add-item-msg" class="hidden"></p>
+      </div>
+    </section>
+
+    <!-- WALLET PANEL -->
+    <section id="panel-wallet" class="panel">
+      <h2 class="section-title">Wallet Top-Up</h2>
+      <div id="wallet-search">
+        <input id="wallet-id-input" placeholder="Enter a person's ID number" />
+        <button onclick="findWalletUser()">Find</button>
+      </div>
+      <p id="wallet-error" class="hidden"></p>
+      <div id="wallet-result"></div>
+
+      <div id="wallet-log-title">Recent top-ups</div>
+      <div id="topup-history"></div>
+    </section>
+
+    <!-- STUDENTS PANEL -->
+    <section id="panel-students" class="panel">
+      <h2 class="section-title">Students &amp; Faculty</h2>
+
+      <div id="add-item-card">
+        <h3>Add a new person</h3>
+        <div class="add-grid">
+          <div>
+            <label>ID number</label>
+            <input id="new-student-id" placeholder="e.g. JUKUG26BA10327" />
+          </div>
+          <div>
+            <label>Name</label>
+            <input id="new-student-name" placeholder="Full name" />
+          </div>
+          <div>
+            <label>Role</label>
+            <select id="new-student-role">
+              <option value="Student">Student</option>
+              <option value="Faculty">Faculty</option>
+            </select>
+          </div>
+          <div>
+            <label>Password</label>
+            <input id="new-student-password" placeholder="Login PIN / password" />
+          </div>
+          <div>
+            <label>Starting balance (Rs.)</label>
+            <input id="new-student-balance" type="number" min="0" placeholder="0" />
+          </div>
+        </div>
+        <button id="add-student-btn" onclick="addStudent()">Add person</button>
+        <p id="add-student-msg" class="hidden"></p>
+      </div>
+
+      <div id="wallet-log-title">All people (<span id="student-count">0</span>)</div>
+      <div id="student-list"></div>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ===================== SUPABASE ===================== */
+const SUPABASE_URL = "https://ksekmktawjadkclqhsmo.supabase.co";
+const SUPABASE_KEY = "sb_publishable_fOK00Z2VK9NUzV1zN0OhmA_wQc7CqpB";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* ===================== ADMIN AUTH ===================== */
+// Admin login stays local for now (not synced through Supabase) —
+// see the security note in supabase_setup.sql about moving this to
+// real auth before this goes anywhere near production.
+const ADMIN_DB = [
+  { id: "ADMIN01", password: "admin123", name: "Canteen Office" },
+];
+let currentAdmin = null;
+
+function handleAdminLogin(e) {
+  e.preventDefault();
+  const idVal = document.getElementById("admin-id-input").value.trim();
+  const passVal = document.getElementById("admin-pass-input").value.trim();
+  const errEl = document.getElementById("login-error");
+
+  const match = ADMIN_DB.find(a => a.id.toUpperCase() === idVal.toUpperCase() && a.password === passVal);
+  if (!match) {
+    errEl.textContent = "Incorrect admin ID or password.";
+    errEl.classList.remove("hidden");
+    return false;
+  }
+  currentAdmin = match;
+  errEl.classList.add("hidden");
+  document.getElementById("login-screen").classList.add("hidden");
+  document.getElementById("admin-shell").classList.remove("hidden");
+  document.getElementById("admin-line").textContent = match.name + " · " + match.id;
+  initAdmin();
+  return false;
+}
+
+function handleLogout() {
+  currentAdmin = null;
+  stopRealtimeSubscriptions();
+  document.getElementById("admin-shell").classList.add("hidden");
+  document.getElementById("login-screen").classList.remove("hidden");
+  document.getElementById("admin-id-input").value = "";
+  document.getElementById("admin-pass-input").value = "";
+}
+
+/* ===================== DATA (loaded from Supabase) ===================== */
+const GRACE_MINUTES = 15; // matches the student app: orders unclaimed this long after "ready" auto-refund
+const GRACE_MS = GRACE_MINUTES * 60 * 1000;
+let menu = [];
+let USER_DB = [];
+let orders = [];
+let topupHistory = [];
+let activeOrderFilter = "all";
+let realtimeChannels = [];
+
+async function loadMenu() {
+  const { data, error } = await db.from("menu_items").select("*").order("category").order("sort_order");
+  if (error) { console.error("Failed to load menu:", error); return; }
+  const byCategory = {};
+  const order = [];
+  data.forEach(row => {
+    if (!byCategory[row.category]) { byCategory[row.category] = []; order.push(row.category); }
+    byCategory[row.category].push({
+      id: row.id, name: row.name, desc: row.description,
+      price: Number(row.price), tag: row.tag || undefined, stock: row.stock,
+      image: row.image_url || undefined,
+    });
+  });
+  menu = order.map(category => ({ category, items: byCategory[category] }));
+}
+
+async function loadUsers() {
+  const { data, error } = await db.from("app_users").select("*").order("name");
+  if (error) { console.error("Failed to load users:", error); return; }
+  USER_DB = data.map(u => ({ id: u.id, role: u.role, name: u.name, balance: Number(u.balance) }));
+}
+
+async function loadOrders() {
+  const { data, error } = await db
+    .from("orders")
+    .select("id, token, user_id, user_label, total, status, placed_at, ready_at, app_users(name), order_items(name, qty, note)")
+    .order("placed_at", { ascending: false })
+    .limit(100);
+  if (error) { console.error("Failed to load orders:", error); return; }
+  orders = data.map(o => ({
+    id: o.id,
+    token: o.token,
+    userId: o.user_id || "—",
+    userName: (o.app_users && o.app_users.name) || o.user_label || "Removed user",
+    items: (o.order_items || []).map(i => ({ name: i.name, qty: i.qty, note: i.note || "" })),
+    total: Number(o.total),
+    placedAt: new Date(o.placed_at).getTime(),
+    readyAt: new Date(o.ready_at).getTime(),
+    status: o.status,
+  }));
+}
+
+async function loadTopups() {
+  const { data, error } = await db
+    .from("topups")
+    .select("amount, created_at, user_label, app_users(id, name)")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) { console.error("Failed to load topups:", error); return; }
+  topupHistory = data.map(t => ({
+    id: t.app_users ? t.app_users.id : "",
+    name: (t.app_users && t.app_users.name) || t.user_label || "Removed user",
+    amount: Number(t.amount),
+    at: new Date(t.created_at).getTime(),
+  }));
+}
+
+async function checkOverdueOrders() {
+  const now = Date.now();
+  const due = orders.filter(o => (o.status === "preparing" || o.status === "ready") && now - o.readyAt >= GRACE_MS);
+  if (due.length === 0) return;
+  for (const o of due) {
+    const { error } = await db.rpc("expire_order", { p_order_id: o.id });
+    if (error) console.error("Failed to auto-expire order", o.token, error);
+  }
+  await loadOrders();
+  renderOrders();
+  renderStats();
+}
+
+let overdueCheckInterval = null;
+
+function startRealtimeSubscriptions() {
+  stopRealtimeSubscriptions();
+  realtimeChannels = [
+    db.channel("admin-menu-changes")
+      .on("postgres_changes", { event: "*", schema: "public", table: "menu_items" }, async () => {
+        await loadMenu(); renderMenuAdmin(); renderStats(); populateCategorySelect();
+      }).subscribe(),
+    db.channel("admin-order-changes")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, async () => {
+        await loadOrders(); renderOrders(); renderStats();
+      }).subscribe(),
+  ];
+  checkOverdueOrders();
+  overdueCheckInterval = setInterval(checkOverdueOrders, 30000);
+}
+
+function stopRealtimeSubscriptions() {
+  realtimeChannels.forEach(ch => db.removeChannel(ch));
+  realtimeChannels = [];
+  if (overdueCheckInterval) { clearInterval(overdueCheckInterval); overdueCheckInterval = null; }
+}
+
+/* ===================== HELPERS ===================== */
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str == null ? "" : String(str);
+  return div.innerHTML;
+}
+
+function currency(n) { return "Rs. " + n; }
+function timeAgo(ts) {
+  const mins = Math.round((Date.now() - ts) / 60000);
+  if (mins < 1) return "just now";
+  return mins + " min ago";
+}
+function allCategories() { return menu.map(c => c.category); }
+function findItem(id) {
+  for (const c of menu) {
+    const it = c.items.find(i => i.id === id);
+    if (it) return { item: it, category: c };
+  }
+  return null;
+}
+
+/* ===================== INIT / TABS ===================== */
+async function initAdmin() {
+  await Promise.all([loadMenu(), loadUsers(), loadOrders(), loadTopups()]);
+  renderStats();
+  renderOrderFilters();
+  renderOrders();
+  renderMenuAdmin();
+  populateCategorySelect();
+  renderTopupHistory();
+  renderStudentList();
+  startRealtimeSubscriptions();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll("section.panel").forEach(p => p.classList.remove("active"));
+  document.getElementById("panel-" + tab).classList.add("active");
+}
+
+function renderStats() {
+  const today = orders; // demo: treat all seeded orders as "today"
+  const revenue = today.reduce((s, o) => s + o.total, 0);
+  const lowStock = menu.flatMap(c => c.items).filter(i => i.stock > 0 && i.stock <= 3).length;
+  const outOfStock = menu.flatMap(c => c.items).filter(i => i.stock === 0).length;
+
+  const stats = [
+    { label: "ORDERS TODAY", value: today.length },
+    { label: "REVENUE TODAY", value: currency(revenue) },
+    { label: "LOW STOCK ITEMS", value: lowStock, alert: lowStock > 0 },
+    { label: "OUT OF STOCK", value: outOfStock, alert: outOfStock > 0 },
+  ];
+  const row = document.getElementById("stats-row");
+  row.innerHTML = "";
+  stats.forEach(s => {
+    const card = document.createElement("div");
+    card.className = "stat-card" + (s.alert ? " alert" : "");
+    card.innerHTML = `<p class="label">${s.label}</p><p class="value">${s.value}</p>`;
+    row.appendChild(card);
+  });
+}
+
+/* ===================== ORDERS ===================== */
+function renderOrderFilters() {
+  const wrap = document.getElementById("order-filter");
+  const options = [
+    { key: "all", label: "ALL" },
+    { key: "preparing", label: "PREPARING" },
+    { key: "ready", label: "READY" },
+    { key: "collected", label: "COLLECTED" },
+    { key: "expired", label: "EXPIRED" },
+  ];
+  wrap.innerHTML = "";
+  options.forEach(o => {
+    const btn = document.createElement("button");
+    btn.className = "filter-chip" + (activeOrderFilter === o.key ? " active" : "");
+    btn.textContent = o.label;
+    btn.onclick = () => { activeOrderFilter = o.key; renderOrderFilters(); renderOrders(); };
+    wrap.appendChild(btn);
+  });
+}
+
+function statusLabel(s) {
+  if (s === "preparing") return "PREPARING";
+  if (s === "ready") return "READY FOR PICKUP";
+  if (s === "expired") return "EXPIRED (REFUNDED)";
+  return "COLLECTED";
+}
+function nextStatus(s) {
+  if (s === "preparing") return "ready";
+  if (s === "ready") return "collected";
+  return null;
+}
+function nextStatusLabel(s) {
+  if (s === "preparing") return "Mark Ready";
+  if (s === "ready") return "Mark Collected";
+  return null;
+}
+
+function renderOrders() {
+  const list = document.getElementById("orders-list");
+  list.innerHTML = "";
+  const filtered = orders
+    .slice()
+    .sort((a, b) => b.placedAt - a.placedAt)
+    .filter(o => activeOrderFilter === "all" || o.status === activeOrderFilter);
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<p style="color:var(--ink-soft); font-size:13px;">No orders in this view.</p>';
+    return;
+  }
+
+  filtered.forEach(o => {
+    const itemsStr = o.items.map(i => `${i.name} <span class="qty">×${i.qty}</span>`).join(", ");
+    const notes = o.items.filter(i => i.note && i.note.trim());
+    const notesHtml = notes.length
+      ? `<div class="order-notes">${notes.map(i => `📝 <b>${escapeHtml(i.name)}:</b> ${escapeHtml(i.note)}`).join("<br>")}</div>`
+      : "";
+    const nxt = nextStatus(o.status);
+    const nxtLabel = nextStatusLabel(o.status);
+
+    const card = document.createElement("div");
+    card.className = "order-card";
+    card.innerHTML = `
+      <div class="order-token">${o.token}</div>
+      <div class="order-main">
+        <div class="order-who">${o.userName} <span style="color:var(--ink-soft); font-weight:400; font-family:'Space Mono',monospace; font-size:11px;">(${o.userId})</span></div>
+        <div class="order-meta">Placed ${timeAgo(o.placedAt)}</div>
+        <div class="order-items">${itemsStr}</div>
+        ${notesHtml}
+      </div>
+      <div class="order-side">
+        <span class="status-badge status-${o.status}">${statusLabel(o.status)}</span>
+        <span class="order-total">${currency(o.total)}</span>
+        ${nxt ? `<button class="advance-btn" onclick="advanceOrder('${o.token}')">${nxtLabel}</button>` : `<button class="advance-btn" disabled>Done</button>`}
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+async function advanceOrder(token) {
+  const order = orders.find(o => o.token === token);
+  if (!order) return;
+  const nxt = nextStatus(order.status);
+  if (!nxt) return;
+
+  order.status = nxt; // optimistic update
+  renderOrders();
+  renderStats();
+
+  const { error } = await db.from("orders").update({ status: nxt }).eq("token", token);
+  if (error) {
+    console.error("Failed to update order status:", error);
+    await loadOrders();
+    renderOrders();
+    renderStats();
+  }
+}
+
+/* ===================== MENU MANAGEMENT ===================== */
+
+// Uploads a photo to the public "food-images" bucket and returns its public URL.
+async function uploadFoodImage(itemId, file) {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const path = `${itemId}-${Date.now()}.${ext}`;
+  const { error } = await db.storage.from("food-images").upload(path, file, {
+    cacheControl: "3600",
+    upsert: false,
+    contentType: file.type || undefined,
+  });
+  if (error) throw error;
+  const { data } = db.storage.from("food-images").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+async function updateItemPhoto(id) {
+  const fileInput = document.getElementById("photo-" + id);
+  const file = fileInput && fileInput.files[0];
+  if (!file) return;
+
+  const found = findItem(id);
+  if (!found) return;
+
+  fileInput.disabled = true;
+  try {
+    const url = await uploadFoodImage(id, file);
+    const { error } = await db.from("menu_items").update({ image_url: url }).eq("id", id);
+    if (error) throw error;
+    found.item.image = url;
+    renderMenuAdmin();
+  } catch (err) {
+    console.error("Failed to update photo:", err);
+    alert("Couldn't upload that photo — please try a smaller image or check your connection.");
+    fileInput.disabled = false;
+  }
+}
+
+function renderMenuAdmin() {
+  const wrap = document.getElementById("menu-admin-list");
+  wrap.innerHTML = "";
+  menu.forEach(cat => {
+    const block = document.createElement("div");
+    block.className = "menu-cat-block";
+    block.innerHTML = `<div class="menu-cat-title">${cat.category}</div>`;
+
+    cat.items.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "menu-item-row" + (item.stock === 0 ? " out" : "");
+      const thumb = item.image
+        ? `<img class="mi-thumb" src="${item.image}" alt="${item.name}" />`
+        : `<div class="mi-thumb placeholder">🍽️</div>`;
+      row.innerHTML = `
+        ${thumb}
+        <div class="mi-name">${item.name} ${item.stock === 0 ? '<span class="out-tag">OUT OF STOCK</span>' : ""}<small>${item.desc}</small></div>
+        <div class="mi-field"><label>PRICE (Rs.)</label><input class="mi-input" type="number" min="0" value="${item.price}" id="price-${item.id}" /></div>
+        <div class="mi-field"><label>STOCK</label><input class="mi-input" type="number" min="0" value="${item.stock}" id="stock-${item.id}" /></div>
+        <div class="mi-photo-field"><label>PHOTO</label><input type="file" accept="image/*" id="photo-${item.id}" onchange="updateItemPhoto('${item.id}')" /></div>
+        <div class="mi-actions">
+          <button class="mi-btn save" onclick="saveMenuItem('${item.id}')">Save</button>
+          <button class="mi-btn toggle-out ${item.stock === 0 ? 'is-out' : ''}" onclick="toggleOutOfStock('${item.id}')">${item.stock === 0 ? "Mark In-Stock" : "Mark Out of Stock"}</button>
+          <button class="mi-btn delete" onclick="deleteMenuItem('${item.id}')">Delete</button>
+        </div>
+      `;
+      block.appendChild(row);
+    });
+    wrap.appendChild(block);
+  });
+}
+
+async function saveMenuItem(id) {
+  const found = findItem(id);
+  if (!found) return;
+  const priceInput = document.getElementById("price-" + id);
+  const stockInput = document.getElementById("stock-" + id);
+  const newPrice = Math.max(0, parseInt(priceInput.value, 10) || 0);
+  const newStock = Math.max(0, parseInt(stockInput.value, 10) || 0);
+  found.item.price = newPrice;
+  found.item.stock = newStock;
+  renderMenuAdmin();
+  renderStats();
+
+  const { error } = await db.from("menu_items").update({ price: newPrice, stock: newStock }).eq("id", id);
+  if (error) { console.error("Failed to save item:", error); alert("Couldn't save that change — please retry."); }
+}
+
+async function toggleOutOfStock(id) {
+  const found = findItem(id);
+  if (!found) return;
+  let newStock;
+  if (found.item.stock === 0) {
+    newStock = found.item._lastStock || 5;
+  } else {
+    found.item._lastStock = found.item.stock;
+    newStock = 0;
+  }
+  found.item.stock = newStock;
+  renderMenuAdmin();
+  renderStats();
+
+  const { error } = await db.from("menu_items").update({ stock: newStock }).eq("id", id);
+  if (error) { console.error("Failed to toggle stock:", error); alert("Couldn't save that change — please retry."); }
+}
+
+async function deleteMenuItem(id) {
+  const found = findItem(id);
+  if (!found) return;
+  if (!confirm(`Remove "${found.item.name}" from the menu?`)) return;
+  found.category.items = found.category.items.filter(i => i.id !== id);
+  menu = menu.filter(c => c.items.length > 0 || c.category === found.category.category); // keep category shells
+  renderMenuAdmin();
+  renderStats();
+
+  const { error } = await db.from("menu_items").delete().eq("id", id);
+  if (error) { console.error("Failed to delete item:", error); alert("Couldn't delete that item — please retry."); await loadMenu(); renderMenuAdmin(); }
+}
+
+function populateCategorySelect() {
+  const sel = document.getElementById("new-item-category");
+  sel.innerHTML = "";
+  allCategories().forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c;
+    opt.textContent = c;
+    sel.appendChild(opt);
+  });
+  const addOpt = document.createElement("option");
+  addOpt.value = "__new__";
+  addOpt.textContent = "+ New category…";
+  sel.appendChild(addOpt);
+}
+
+async function addMenuItem() {
+  const name = document.getElementById("new-item-name").value.trim();
+  const desc = document.getElementById("new-item-desc").value.trim();
+  const price = Math.max(0, parseInt(document.getElementById("new-item-price").value, 10) || 0);
+  const stock = Math.max(0, parseInt(document.getElementById("new-item-stock").value, 10) || 0);
+  const tag = document.getElementById("new-item-tag").value.trim();
+  let category = document.getElementById("new-item-category").value;
+
+  const msg = document.getElementById("add-item-msg");
+  if (!name || !price) {
+    msg.textContent = "Enter at least a name and a price.";
+    msg.style.color = "var(--chili)";
+    msg.classList.remove("hidden");
+    return;
+  }
+
+  if (category === "__new__") {
+    category = prompt("New category name:");
+    if (!category || !category.trim()) return;
+    category = category.trim();
+  }
+
+  const newId = "n" + Math.random().toString(36).slice(2, 8);
+  const photoInput = document.getElementById("new-item-photo");
+  const photoFile = photoInput && photoInput.files[0];
+
+  const addBtn = document.getElementById("add-item-btn");
+  addBtn.disabled = true;
+  addBtn.textContent = photoFile ? "Uploading photo..." : "Adding...";
+
+  let imageUrl = null;
+  if (photoFile) {
+    try {
+      imageUrl = await uploadFoodImage(newId, photoFile);
+    } catch (err) {
+      console.error("Failed to upload photo:", err);
+      addBtn.disabled = false;
+      addBtn.textContent = "Add item";
+      msg.textContent = "Couldn't upload the photo — please try a smaller image.";
+      msg.style.color = "var(--chili)";
+      msg.classList.remove("hidden");
+      return;
+    }
+  }
+
+  const { error } = await db.from("menu_items").insert({
+    id: newId, category, name, description: desc || "—",
+    price, stock, tag: tag || null, image_url: imageUrl,
+  });
+  addBtn.disabled = false;
+  addBtn.textContent = "Add item";
+  if (error) {
+    console.error("Failed to add item:", error);
+    msg.textContent = "Couldn't add that item — please retry.";
+    msg.style.color = "var(--chili)";
+    msg.classList.remove("hidden");
+    return;
+  }
+
+  let catObj = menu.find(c => c.category === category);
+  if (!catObj) { catObj = { category, items: [] }; menu.push(catObj); }
+  const newItem = { id: newId, name, desc: desc || "—", price, stock, image: imageUrl || undefined };
+  if (tag) newItem.tag = tag;
+  catObj.items.push(newItem);
+
+  // reset form
+  document.getElementById("new-item-name").value = "";
+  document.getElementById("new-item-desc").value = "";
+  document.getElementById("new-item-price").value = "";
+  document.getElementById("new-item-stock").value = "";
+  document.getElementById("new-item-tag").value = "";
+  if (photoInput) photoInput.value = "";
+
+  msg.textContent = `"${name}" added to ${category}.`;
+  msg.style.color = "var(--ok)";
+  msg.classList.remove("hidden");
+
+  populateCategorySelect();
+  renderMenuAdmin();
+  renderStats();
+}
+
+/* ===================== STUDENTS & FACULTY ===================== */
+function renderStudentList() {
+  const wrap = document.getElementById("student-list");
+  const countEl = document.getElementById("student-count");
+  if (!wrap) return;
+  countEl.textContent = USER_DB.length;
+
+  if (USER_DB.length === 0) {
+    wrap.innerHTML = '<p style="color:var(--ink-soft); font-size:12.5px;">No one added yet.</p>';
+    return;
+  }
+  wrap.innerHTML = "";
+  USER_DB.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(u => {
+    const row = document.createElement("div");
+    row.className = "student-row";
+    row.innerHTML = `
+      <div><div class="who">${u.name}</div><div class="sub">${u.role} · ${u.id}</div></div>
+      <div class="bal">${currency(u.balance)}</div>
+      <button class="remove-btn" onclick="removeStudent('${u.id.replace(/'/g, "\\'")}')">Remove</button>
+    `;
+    wrap.appendChild(row);
+  });
+}
+
+async function addStudent() {
+  const idInput = document.getElementById("new-student-id");
+  const nameInput = document.getElementById("new-student-name");
+  const roleInput = document.getElementById("new-student-role");
+  const passInput = document.getElementById("new-student-password");
+  const balInput = document.getElementById("new-student-balance");
+  const msg = document.getElementById("add-student-msg");
+
+  const id = idInput.value.trim().toUpperCase();
+  const name = nameInput.value.trim();
+  const role = roleInput.value;
+  const password = passInput.value.trim();
+  const balance = Math.max(0, parseInt(balInput.value, 10) || 0);
+
+  const showMsg = (text, ok) => {
+    msg.textContent = text;
+    msg.style.color = ok ? "var(--ok)" : "var(--chili)";
+    msg.classList.remove("hidden");
+  };
+
+  if (!id || !name || !password) {
+    showMsg("Enter an ID, name, and password.", false);
+    return;
+  }
+  if (USER_DB.some(u => u.id.toUpperCase() === id)) {
+    showMsg(`ID "${id}" already exists.`, false);
+    return;
+  }
+
+  const addBtn = document.getElementById("add-student-btn");
+  addBtn.disabled = true;
+  const { error } = await db.from("app_users").insert({ id, role, name, password, balance });
+  addBtn.disabled = false;
+
+  if (error) {
+    console.error("Failed to add student:", error);
+    showMsg("Couldn't add that person — the ID may already be taken.", false);
+    return;
+  }
+
+  USER_DB.push({ id, role, name, balance });
+
+  idInput.value = "";
+  nameInput.value = "";
+  passInput.value = "";
+  balInput.value = "";
+  showMsg(`"${name}" added as ${role}.`, true);
+  renderStudentList();
+}
+
+async function removeStudent(id) {
+  const person = USER_DB.find(u => u.id === id);
+  if (!person) return;
+  if (!confirm(`Remove ${person.name} (${id})? This can't be undone.`)) return;
+
+  const { error } = await db.from("app_users").delete().eq("id", id);
+  if (error) {
+    console.error("Failed to remove student:", error);
+    alert("Couldn't remove that person — please try again.");
+    return;
+  }
+  USER_DB = USER_DB.filter(u => u.id !== id);
+  renderStudentList();
+}
+
+/* ===================== WALLET TOP-UP ===================== */
+let walletTarget = null;
+
+async function findWalletUser() {
+  const val = document.getElementById("wallet-id-input").value.trim();
+  const errEl = document.getElementById("wallet-error");
+  const resultEl = document.getElementById("wallet-result");
+  resultEl.innerHTML = "";
+
+  const { data, error } = await db.from("app_users").select("*").ilike("id", val).maybeSingle();
+  if (error || !data) {
+    errEl.textContent = "No user found with that ID.";
+    errEl.classList.remove("hidden");
+    return;
+  }
+  errEl.classList.add("hidden");
+  walletTarget = { id: data.id, role: data.role, name: data.name, balance: Number(data.balance) };
+  renderWalletResult();
+}
+
+function renderWalletResult() {
+  const resultEl = document.getElementById("wallet-result");
+  if (!walletTarget) { resultEl.innerHTML = ""; return; }
+  const u = walletTarget;
+  resultEl.innerHTML = `
+    <div class="wallet-user-card">
+      <div class="who">${u.name}</div>
+      <div class="sub">${u.role} · ID ${u.id}</div>
+      <div class="bal">${currency(u.balance)}</div>
+      <div class="topup-row">
+        <input id="topup-amount" type="number" min="1" placeholder="Amount (Rs.)" />
+        <button onclick="doTopup()">Add funds</button>
+      </div>
+    </div>
+  `;
+}
+
+async function doTopup() {
+  if (!walletTarget) return;
+  const amtInput = document.getElementById("topup-amount");
+  const amount = Math.max(0, parseInt(amtInput.value, 10) || 0);
+  if (amount <= 0) return;
+
+  const newBalance = walletTarget.balance + amount;
+  const { error: updateError } = await db
+    .from("app_users")
+    .update({ balance: newBalance })
+    .eq("id", walletTarget.id);
+  if (updateError) {
+    console.error("Failed to top up:", updateError);
+    alert("Couldn't add funds — please retry.");
+    return;
+  }
+  await db.from("topups").insert({
+    user_id: walletTarget.id, amount, admin_id: currentAdmin ? currentAdmin.id : null,
+    user_label: `${walletTarget.name} (${walletTarget.id})`,
+  });
+
+  walletTarget.balance = newBalance;
+  const dbUser = USER_DB.find(u => u.id === walletTarget.id);
+  if (dbUser) dbUser.balance = newBalance;
+  topupHistory.unshift({ id: walletTarget.id, name: walletTarget.name, amount, at: Date.now() });
+  amtInput.value = "";
+  renderWalletResult();
+  renderTopupHistory();
+}
+
+function renderTopupHistory() {
+  const wrap = document.getElementById("topup-history");
+  if (topupHistory.length === 0) {
+    wrap.innerHTML = '<p style="color:var(--ink-soft); font-size:12.5px;">No top-ups yet this session.</p>';
+    return;
+  }
+  wrap.innerHTML = "";
+  topupHistory.forEach(t => {
+    const row = document.createElement("div");
+    row.className = "log-row";
+    row.innerHTML = `<span>${t.name} (${t.id})</span><span class="amt">+${currency(t.amount)}</span>`;
+    wrap.appendChild(row);
+  });
+}
+</script>
+</body>
+</html>
